@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CloudEagle · AI Integration Builder</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<!-- ── TOPBAR ────────────────────────────────────────────── -->
+<header class="topbar">
+  <div class="logo"><div class="logo-box">CE</div>CloudEagle.ai</div>
+  <nav class="top-nav">
+    <a>Dashboard</a><a>Applications</a>
+    <a class="active">Integrations</a>
+    <a>Licences</a><a>Procurement</a>
+  </nav>
+  <div class="top-right">
+    <div class="env-wrap">
+      <button class="env-btn env-sb"  id="btn-sb"   onclick="App.setEnv('sandbox')">Sandbox</button>
+      <button class="env-btn"         id="btn-prod" onclick="App.setEnv('production')">Production</button>
+    </div>
+    <button class="tbtn"         onclick="App.runTests()">Run tests</button>
+    <button class="tbtn primary" id="deploy-btn" onclick="App.goToDeployScreen()" disabled>Deploy</button>
+    <div class="avatar">JL</div>
+  </div>
+</header>
+
+<!-- ── STEP BAR ───────────────────────────────────────────── -->
+<div class="stepbar">
+  <div class="step step-active" id="step-1"><div class="step-circle">1</div><span>Configure</span></div>
+  <div class="step-div">›</div>
+  <div class="step" id="step-2"><div class="step-circle">2</div><span>AI reads docs</span></div>
+  <div class="step-div">›</div>
+  <div class="step" id="step-3"><div class="step-circle">3</div><span>Review code</span></div>
+  <div class="step-div">›</div>
+  <div class="step" id="step-4"><div class="step-circle">4</div><span>Sandbox test</span></div>
+  <div class="step-div">›</div>
+  <div class="step" id="step-5"><div class="step-circle">5</div><span>Deploy</span></div>
+</div>
+
+<!-- ── SHELL ─────────────────────────────────────────────── -->
+<div class="shell">
+
+  <!-- Dark left nav -->
+  <nav class="lnav">
+    <div class="lnav-sec">
+      <div class="lnav-item active">
+        <svg width="18" height="18" fill="none" viewBox="0 0 18 18" stroke="#93C5FD" stroke-width="1.5">
+          <rect x="2" y="2" width="6" height="6" rx="1.5"/>
+          <rect x="10" y="2" width="6" height="6" rx="1.5"/>
+          <rect x="2" y="10" width="6" height="6" rx="1.5"/>
+          <rect x="10" y="10" width="6" height="6" rx="1.5"/>
+        </svg>
+        Integrations<span class="lnav-badge">3</span>
+      </div>
+    </div>
+    <div class="lnav-sec" style="margin-top:10px">
+      <div class="lnav-title">Active</div>
+      <div class="lnav-item"><div class="lnav-app" style="background:#0052CC">SF</div>Salesforce</div>
+      <div class="lnav-item"><div class="lnav-app" style="background:#4A154B">Sl</div>Slack</div>
+      <div class="lnav-item"><div class="lnav-app" style="background:#1E88E5">Zm</div>Zoom</div>
+    </div>
+  </nav>
+
+  <!-- ═══════════════════════════════════════════════════
+       SCREEN 1 + 2 — Configure & Loading
+  ═══════════════════════════════════════════════════ -->
+  <div id="screen-1" class="screen-wrap">
+    <aside class="config-panel">
+      <div class="cp-sec">
+        <div class="cp-label">API Documentation</div>
+        <div class="field">
+          <label for="api-url">Documentation URL</label>
+          <input id="api-url" type="url" placeholder="Paste any API docs URL…"/>
+        </div>
+        <div class="field">
+          <label for="lang">Output language</label>
+          <select id="lang">
+            <option>TypeScript</option><option>Python</option>
+            <option>JavaScript</option><option>Go</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="auth-type">Auth type</label>
+          <select id="auth-type">
+            <option>OAuth 2.0</option>
+            <option>Personal Access Token</option>
+            <option>API Key (header)</option>
+            <option>API Key (query param)</option>
+            <option>Basic Auth</option>
+          </select>
+        </div>
+      </div>
+      <div class="cp-sec">
+        <div class="cp-label">Components to generate</div>
+        <div class="chip-grid">
+          <div class="chip on" data-val="api_client"><div class="chip-dot"></div>API client</div>
+          <div class="chip on" data-val="auth"><div class="chip-dot"></div>Auth setup</div>
+          <div class="chip on" data-val="users"><div class="chip-dot"></div>Users & usage</div>
+          <div class="chip on" data-val="pagination"><div class="chip-dot"></div>Pagination</div>
+          <div class="chip on" data-val="errors"><div class="chip-dot"></div>Error handling</div>
+          <div class="chip on" data-val="logging"><div class="chip-dot"></div>Logging</div>
+          <div class="chip"    data-val="webhooks"><div class="chip-dot"></div>Webhooks</div>
+          <div class="chip"    data-val="rate_limits"><div class="chip-dot"></div>Rate limits</div>
+        </div>
+      </div>
+      <div class="cp-sec">
+        <div class="warn-box">
+          <span style="font-size:15px;flex-shrink:0">⚠</span>
+          <span>Read-only by default. Run <strong>sandbox tests</strong> before deploying.</span>
+        </div>
+      </div>
+      <div class="cp-sec">
+        <button class="gen-btn" id="gen-btn" onclick="App.generate()">Generate Integration</button>
+      </div>
+      <div class="cp-sec" id="analysis-panel" style="display:none">
+        <div class="cp-label">API Analysis</div>
+        <div id="analysis-body"></div>
+      </div>
+    </aside>
+
+    <!-- Right: empty / loading / error -->
+    <div class="output">
+      <div id="state-empty" style="display:flex">
+        <div class="empty-state">
+          <div class="empty-icon">
+            <svg width="24" height="24" fill="none" stroke="#9CA3AF" stroke-width="1.5" viewBox="0 0 24 24">
+              <path d="M13 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V9z"/>
+              <polyline points="13 2 13 9 20 9"/>
+              <line x1="9" y1="13" x2="15" y2="13"/>
+              <line x1="9" y1="17" x2="15" y2="17"/>
+            </svg>
+          </div>
+          <h3>Ready to generate</h3>
+          <p>Paste any SaaS API docs URL and click Generate. The AI reads the documentation and writes production-ready integration code.</p>
+          <p class="hint">Calendly · BambooHR · HubSpot · Slack · Any REST API</p>
+        </div>
+      </div>
+      <div id="state-loading" style="display:none">
+        <div class="loading-state">
+          <div class="spinner"></div>
+          <div id="loading-title">Reading documentation…</div>
+          <div class="l-steps" id="loading-steps"></div>
+        </div>
+      </div>
+      <div id="state-error" style="display:none">
+        <div class="error-state">
+          <div class="empty-icon" style="border-color:rgba(220,38,38,.3)">
+            <svg width="24" height="24" fill="none" stroke="#DC2626" stroke-width="1.5" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="12" y1="8" x2="12" y2="12"/>
+              <line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
+          </div>
+          <h3>Generation failed</h3>
+          <p id="error-msg"></p>
+          <button class="tbtn" onclick="App.resetToConfig()" style="margin-top:8px">Try again</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right panel -->
+    <aside class="rpanel">
+      <div class="rp-sec">
+        <div class="rp-title">Safeguards active</div>
+        <div class="guard"><div class="guard-dot" style="background:var(--amber)"></div><div class="guard-text"><b>Sandbox required</b> before production</div></div>
+        <div class="guard"><div class="guard-dot" style="background:var(--blue)"></div><div class="guard-text"><b>Read-only</b> by default</div></div>
+        <div class="guard"><div class="guard-dot" style="background:var(--red)"></div><div class="guard-text"><b>No credentials</b> in generated code</div></div>
+        <div class="guard"><div class="guard-dot" style="background:var(--green)"></div><div class="guard-text"><b>Rate limited</b> at 80% of quota</div></div>
+        <div class="guard"><div class="guard-dot" style="background:var(--violet)"></div><div class="guard-text"><b>Secret scan</b> on all output</div></div>
+      </div>
+      <div class="rp-sec">
+        <div class="rp-title">AI model</div>
+        <div class="model-badge">
+          <div class="model-dot"></div>
+          <div><div class="model-name">Llama 3.3 70B</div><div class="model-sub">Groq · free tier</div></div>
+        </div>
+      </div>
+      <div class="rp-sec">
+        <div class="rp-title">About</div>
+        <p style="font-size:11.5px;color:var(--muted);line-height:1.6">Paste any API docs URL. Generates integration code with auth, pagination, and error handling — read-only by default.</p>
+        <p style="font-size:11px;color:var(--dim);margin-top:6px;line-height:1.5">Free via Groq.<br>Get key: console.groq.com</p>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════
+       SCREEN 3 — Review Code (split: code + trust panel)
+  ═══════════════════════════════════════════════════ -->
+  <div id="screen-3" class="screen-wrap" style="display:none">
+
+    <!-- Page header -->
+    <div class="page-hdr">
+      <div>
+        <div class="page-title" id="review-title">Calendly Integration</div>
+      </div>
+      <div class="page-hdr-actions">
+        <button class="tbtn" onclick="App.downloadAll()">Download all files</button>
+        <button class="tbtn primary" onclick="App.goToSandbox()">Run Sandbox Tests →</button>
+      </div>
+    </div>
+
+    <!-- Split layout: code left, trust right -->
+    <div class="review-split">
+
+      <!-- Code side -->
+      <div class="review-code-side">
+        <div class="file-tabs" id="file-tabs"></div>
+        <div class="code-toolbar">
+          <span class="code-path" id="code-path">client.ts</span>
+          <button class="tbbtn" id="copy-btn" onclick="App.copyCode()">Copy</button>
+        </div>
+        <div class="code-view"><pre id="code-out"></pre></div>
+      </div>
+
+      <!-- Trust panel — the most important UI element -->
+      <div class="trust-panel">
+        <div class="trust-label">WHAT THIS INTEGRATION DOES</div>
+        <div class="trust-summary" id="trust-summary">
+          This integration connects to the API using the selected authentication method.
+          It reads your user list and usage data. It will never create, edit, or delete
+          any data. If a request fails, it logs the error and stops — it does not retry
+          destructive operations.
+        </div>
+        <div class="trust-checks">
+          <div class="trust-check">
+            <div class="chk-dot chk-green">✓</div>
+            <span><strong>Read-only</strong> — GET operations only</span>
+          </div>
+          <div class="trust-check">
+            <div class="chk-dot chk-green">✓</div>
+            <span><strong>No credentials</strong> in generated code</span>
+          </div>
+          <div class="trust-check">
+            <div class="chk-dot chk-green">✓</div>
+            <span><strong>Rate limited</strong> at 80% of quota</span>
+          </div>
+          <div class="trust-check">
+            <div class="chk-dot chk-amber">!</div>
+            <span>Run <strong>sandbox tests</strong> before deploying</span>
+          </div>
+        </div>
+        <div class="trust-warn-box">
+          <div class="trust-warn-title">⚠ Before you deploy</div>
+          <div class="trust-warn-body">The Deploy button is disabled until sandbox tests pass. This ensures the integration works correctly in a safe environment before touching production data.</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════
+       SCREEN 4 — Sandbox Test Results
+  ═══════════════════════════════════════════════════ -->
+  <div id="screen-4" class="screen-wrap" style="display:none">
+
+    <div class="page-hdr">
+      <div>
+        <div class="page-title" id="sandbox-title">Calendly Integration</div>
+        <div class="page-subtitle">Sandbox environment · <span id="sandbox-sub">Running tests…</span></div>
+      </div>
+      <div class="page-hdr-actions">
+        <button class="tbtn" onclick="App.runTests()">Re-run tests</button>
+        <button class="tbtn primary" id="sandbox-deploy-btn" onclick="App.goToDeployScreen()" disabled
+          style="background:var(--green);border-color:var(--green)">
+          Deploy to Production →
+        </button>
+      </div>
+    </div>
+
+    <div class="sandbox-split">
+
+      <!-- Test list card -->
+      <div class="sandbox-card">
+        <div class="sandbox-card-hdr">
+          <span style="font-size:13px;font-weight:600;color:var(--text)">Test results</span>
+          <span id="sandbox-badge" class="badge badge-amber" style="font-size:11px">Running…</span>
+        </div>
+        <div id="sandbox-test-list"></div>
+      </div>
+
+      <!-- Summary + info -->
+      <div class="sandbox-right">
+        <div id="sandbox-summary-card" class="sandbox-summary-card" style="display:none">
+          <div id="sandbox-summary-title" class="sscard-title"></div>
+          <div id="sandbox-summary-body"  class="sscard-body"></div>
+        </div>
+        <div class="sandbox-info-card">
+          <div class="sicard-title">What was tested</div>
+          <div class="sicard-body">The sandbox ran the integration against a test environment with simulated API responses. No real user data was accessed. All credentials were injected via environment variables.</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════
+       SCREEN 5 — Deploy to Production
+  ═══════════════════════════════════════════════════ -->
+  <div id="screen-5" class="screen-wrap" style="display:none">
+
+    <div class="page-hdr">
+      <div>
+        <div class="page-title" id="deploy-title">Calendly Integration</div>
+        <div class="page-subtitle">Ready for production deployment</div>
+      </div>
+    </div>
+
+    <div class="deploy-center">
+      <div class="deploy-card">
+
+        <!-- Top: icon + headline -->
+        <div class="deploy-top">
+          <div class="deploy-rocket">🚀</div>
+          <div class="deploy-card-title" id="deploy-card-headline">Deploy Calendly Integration</div>
+          <div class="deploy-card-sub">All 7 sandbox tests passed. This integration is ready for production.</div>
+        </div>
+
+        <!-- Summary table -->
+        <div class="deploy-table">
+          <div class="deploy-row"><span class="drow-l">Integration</span><span class="drow-v" id="d-app" style="font-weight:600">Calendly</span></div>
+          <div class="deploy-row"><span class="drow-l">Version</span><span class="badge badge-blue">v1.0.0</span></div>
+          <div class="deploy-row"><span class="drow-l">Auth</span><span class="drow-v" id="d-auth">OAuth 2.0</span></div>
+          <div class="deploy-row"><span class="drow-l">Mode</span><span class="badge badge-green">Read-only</span></div>
+          <div class="deploy-row"><span class="drow-l">Sandbox tests</span><span class="badge badge-green">All passed</span></div>
+        </div>
+
+        <!-- Confirmation -->
+        <div id="deploy-confirm-wrap">
+          <div class="dconfirm-label">Type "deploy to production" to confirm</div>
+          <input id="deploy-input" class="dconfirm-input"
+            placeholder="deploy to production"
+            oninput="App.onDeployInput(this.value)"/>
+          <div class="dconfirm-hint">An audit log entry will be created. You can roll back at any time.</div>
+          <button class="dconfirm-btn" id="dconfirm-btn" disabled onclick="App.confirmDeploy()">
+            Deploy to Production
+          </button>
+        </div>
+
+        <!-- Deployed state -->
+        <div id="deploy-done" style="display:none">
+          <div class="deploy-done-wrap">
+            <div class="deploy-done-check">✓</div>
+            <div class="deploy-done-title">Deployed to production</div>
+            <div class="deploy-done-sub">CloudEagle will start collecting data within minutes.<br>Audit log entry created. Rollback available any time.</div>
+          </div>
+        </div>
+
+      </div>
+      <div class="deploy-footnote">After deployment, CloudEagle will start collecting Calendly usage data within minutes.</div>
+    </div>
+
+  </div>
+
+</div><!-- /shell -->
+
+<div class="banner" id="banner"></div>
+
+<script src="js/config.js"></script>
+<script src="js/api.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
